@@ -7,23 +7,25 @@ STORAGE_DIR = Path("storage")
 
 #get document folder using document id
 def get_document_folder(document_id):
-    """this function creates folder -> storage/document_id
-        if creates this if parent folder missing or the folder such as 134393(document_id) doesnt exists. If it exists simply dont raise any error
-        such as FILE EXISTS ERROR, simply ignores it and return the folder name"""
-    
-    folder = STORAGE_DIR / document_id
-    #parents=True so that if root folder storage doesnt exists, it makes one again
-    #exixst_ok checks if the document_id named folder exixsts already dont raise error
+    """Returns the path storage/document_id WITHOUT creating it.
+    Safe to call when only reading: a lookup for a missing document
+    no longer leaves an empty folder behind."""
+    return STORAGE_DIR / document_id
+
+def ensure_document_folder(document_id):
+    """Creates storage/document_id (and storage/ itself if missing) and returns it.
+    Only the save_* functions call this. exist_ok=True means an existing
+    folder is not an error."""
+    folder = get_document_folder(document_id)
     folder.mkdir(parents=True, exist_ok=True)
     return folder
-    #folder is used by load chunks/embeddings fucntion
 def save_chunks(document_id,chunks):
-    folder = get_document_folder(document_id)
+    folder = ensure_document_folder(document_id)
     if folder:
         with open(folder/"chunks.pkl",'wb') as file:
             pickle.dump(chunks,file)
 def save_document(document_id,document:Document):
-    folder = get_document_folder(document_id)
+    folder = ensure_document_folder(document_id)
     if folder:
         with open(folder/"document.pkl",'wb') as file:
             pickle.dump(document,file)
@@ -40,7 +42,7 @@ def load_document(document_id):
             document = pickle.load(file)
     return document
 def save_index(document_id,index):
-    folder = get_document_folder(document_id)
+    folder = ensure_document_folder(document_id)
     path = str(folder/"faiss.index")
     faiss.write_index(index,path)
 def read_index(document_id):
