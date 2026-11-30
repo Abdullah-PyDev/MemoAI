@@ -16,14 +16,25 @@ async def ask_pdf(data: AskPdf):
     conversation_id = data.conversation_id
     question = data.question
     active_document_id = database.get_active_document_id(conversation_id)
-    question_embedding = create_embedding(question)
+    if active_document_id is None:
+        raise HTTPException(
+            status_code=400,
+            detail="No document is attached to this conversation. Upload a PDF first."
+        )
     active_document = database.get_document(active_document_id)
-    doc = load_document(active_document_id)
     if active_document is None:
         raise HTTPException(
             status_code=404,
             detail="Document not found."
-    )
+        )
+    try:
+        doc = load_document(active_document_id)
+    except FileNotFoundError:
+        raise HTTPException(
+            status_code=404,
+            detail="Document data is missing. Please upload the PDF again."
+        )
+    question_embedding = create_embedding(question)
     
     retriever= build_retreiver(active_document_id,doc)
     retreived_chunks = retriever.retrieve(question_embedding)

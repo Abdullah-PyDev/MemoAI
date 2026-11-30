@@ -11,7 +11,7 @@ load_dotenv()
 # FastAPI app
 app = FastAPI(
     title="Ask Anything AI",
-    description="A simple AI-powered API using Gemini",
+    description="A simple AI-powered API using Groq",
     version="1.0"
 )
 
