@@ -37,6 +37,8 @@ export const Home: React.FC = () => {
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [conversations, setConversations] = useState<ConversationInfo[]>([]);
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
+  const [isCreatingConversation, setIsCreatingConversation] = useState(false);
+  const [conversationError, setConversationError] = useState<string | null>(null);
 
   useEffect(() => {
   const loadConversations = async () => {
@@ -55,6 +57,7 @@ export const Home: React.FC = () => {
       setConversations(mappedConversations);
     } catch (error) {
       console.error('Error loading conversations:', error);
+      setConversationError('Could not load your conversations.');
     }
   };
 
@@ -89,6 +92,11 @@ export const Home: React.FC = () => {
     loadConversation,
   } = usePDFChat(selectedConversationId,handleConversationTitleUpdate);
   const handleNewChat = async () => {
+  if (isCreatingConversation) return;
+
+  setIsCreatingConversation(true);
+  setConversationError(null);
+
   try {
     const data = await createConversation();
 
@@ -109,10 +117,15 @@ export const Home: React.FC = () => {
     ]);
   } catch (error) {
     console.error('Failed to create new conversation:', error);
+    setConversationError('Could not start a new chat. Please try again.');
+  } finally {
+    setIsCreatingConversation(false);
   }
 };
 
 const handleDeleteConversation = async (id: string) => {
+    setConversationError(null);
+
     try {
       await deleteConversation(id);
 
@@ -125,6 +138,7 @@ const handleDeleteConversation = async (id: string) => {
       }
     } catch (error) {
       console.error('Failed to delete conversation:', error);
+      setConversationError('Could not delete the conversation. Please try again.');
     }
   };
 
@@ -152,6 +166,8 @@ const handleDeleteConversation = async (id: string) => {
         onSelectConversation={handleSelectConversation}
         onNewChat={handleNewChat}
         onDeleteConversation={handleDeleteConversation}
+        isCreatingConversation={isCreatingConversation}
+        conversationError={conversationError}
       />
 
       {/* Main Container - offset by 320px on desktop */}
