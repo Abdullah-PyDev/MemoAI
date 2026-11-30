@@ -1,7 +1,6 @@
 import { useState, useCallback } from 'react';
 import { ChatMessage, DocumentInfo } from '../types';
-import { uploadPDF, askPDF,updateConversationTitle} from '../services/api';
-import axios from 'axios';
+import { uploadPDF, askPDF, updateConversationTitle, getConversation } from '../services/api';
 
 export function usePDFChat(conversationId: string | null,onConversationTitleUpdate?: (conversationId: string,title: string) => void) {
   const [currentDocument, setCurrentDocument] = useState<DocumentInfo | null>(null);
@@ -47,11 +46,7 @@ export function usePDFChat(conversationId: string | null,onConversationTitleUpda
   }, [conversationId]);
   const loadConversation = useCallback(async (id: string) => {
   try {
-    const response = await axios.get(
-      `http://localhost:8000/conversations/${id}`
-    );
-
-    const data = response.data;
+    const data = await getConversation(id);
 
     
 

@@ -15,11 +15,42 @@ const apiClient = axios.create({
 });
 
 export async function createConversation() {
-  const response = await axios.post(
-    'http://localhost:8000/conversations'
-  );
+  const response = await apiClient.post('/conversations');
 
   return response.data;
+}
+
+export async function getConversations() {
+  const response = await apiClient.get('/conversations');
+
+  return response.data;
+}
+
+export async function getConversation(conversationId: string) {
+  const response = await apiClient.get(`/conversations/${conversationId}`);
+
+  return response.data;
+}
+
+/**
+ * Transcribe an audio recording
+ * POST /transcribe
+ */
+export async function transcribeAudio(audioBlob: Blob): Promise<string> {
+  const formData = new FormData();
+  formData.append('file', audioBlob, 'recording.webm');
+
+  const response = await apiClient.post<{ text: string }>(
+    '/transcribe',
+    formData,
+    {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    }
+  );
+
+  return response.data.text;
 }
 
 export async function deleteConversation(conversationId: string) {

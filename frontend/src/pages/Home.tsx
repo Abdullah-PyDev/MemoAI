@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { usePDFChat } from '../hooks/usePDFChat';
 import { Sidebar, ConversationInfo } from '../components/Sidebar/Sidebar';
 import { ChatArea } from '../components/Chat/ChatArea';
-import { createConversation, deleteConversation } from '../services/api';
+import { createConversation, deleteConversation, getConversations } from '../services/api';
 
 
 
@@ -41,13 +41,7 @@ export const Home: React.FC = () => {
   useEffect(() => {
   const loadConversations = async () => {
     try {
-      const response = await fetch('http://localhost:8000/conversations');
-
-      if (!response.ok) {
-        throw new Error('Failed to fetch conversations');
-      }
-
-      const data = await response.json();
+      const data = await getConversations();
 
       console.log('CONVERSATIONS API RESPONSE:', data);
 

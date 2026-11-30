@@ -1,6 +1,7 @@
 import React, { useState, KeyboardEvent, useRef, useEffect } from 'react';
 import { Send, Mic, Sparkles, FileUp } from 'lucide-react';
 import { DocumentInfo } from '../../types';
+import { transcribeAudio as transcribeAudioRequest } from '../../services/api';
 
 interface ChatInputProps {
   onSendMessage: (text: string) => void;
@@ -87,29 +88,9 @@ export const ChatInput: React.FC<ChatInputProps> = ({
     setIsTranscribing(true);
 
     try {
-      const formData = new FormData();
+      const text = await transcribeAudioRequest(audioBlob);
 
-      formData.append(
-        'file',
-        audioBlob,
-        'recording.webm'
-      );
-
-      const response = await fetch(
-        'http://localhost:8000/transcribe',
-        {
-          method: 'POST',
-          body: formData,
-        }
-      );
-
-      if (!response.ok) {
-        throw new Error('Transcription failed');
-      }
-
-      const data = await response.json();
-
-      setInput(data.text);
+      setInput(text);
     } catch (error) {
       console.error('Transcription error:', error);
     } finally {
