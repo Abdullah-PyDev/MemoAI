@@ -107,43 +107,40 @@ export async function uploadPDF(
   }
 }
 /**
+ * Turn an axios failure into a message that is safe to show in the chat.
+ */
+function getErrorMessage(error: unknown): string {
+  if (axios.isAxiosError(error)) {
+    if (error.response) {
+      const detail = error.response.data?.detail;
+      if (typeof detail === 'string' && detail) return detail;
+      return `The server returned an error (${error.response.status}). Please try again.`;
+    }
+    if (error.code === 'ECONNABORTED') {
+      return 'The request timed out. Please try again.';
+    }
+    return `Could not reach the server at ${API_BASE_URL}. Check that the backend is running.`;
+  }
+  return error instanceof Error ? error.message : 'Something went wrong.';
+}
+
+/**
  * Send a question about a PDF to the backend
  * POST /ask-pdf
  */
-export async function askPDF(conversationId: string,question: string): 
-Promise<AskPDFResponse> {
+export async function askPDF(
+  conversationId: string,
+  question: string
+): Promise<AskPDFResponse> {
   try {
-      const response = await apiClient.post<AskPDFResponse>('/ask-pdf', {
-    conversation_id: conversationId,
-    question,
-  });
+    const response = await apiClient.post<AskPDFResponse>('/ask-pdf', {
+      conversation_id: conversationId,
+      question,
+    });
     return response.data;
   } catch (error) {
-    console.warn(`[MemoAI API] Could not connect to ${API_BASE_URL}/ask-pdf. Using local demo response.`, error);
-    
-    // Simulate RAG response timing
-    await new Promise((resolve) => setTimeout(resolve, 1200));
-
-    // Smart contextual responses for fallback mode
-    const lowerQ = question.toLowerCase();
-    let answer = `Based on the uploaded document, here is what I found regarding **"${question}"**:\n\n`;
-
-    if (lowerQ.includes('summary') || lowerQ.includes('summarize')) {
-      answer += `### Document Executive Summary\n\n1. **Core Objective**: The document presents a detailed overview of system architecture, operational methodologies, and performance benchmarks.\n2. **Key Findings**: Significant efficiency improvements were measured across key performance indicators.\n3. **Recommendations**: Strategic roadmap guidelines emphasize automated vector search (FAISS) and LLM context synthesis.`;
-    } else if (lowerQ.includes('interview') || lowerQ.includes('questions')) {
-      answer += `### Generated Interview Questions\n\n1. **Architectural Design**: *How does the RAG pipeline handle vector similarity search across chunked embeddings?*\n2. **Data Pipeline**: *What measures ensure low-latency ingestion for multi-page PDF documents?*\n3. **Contextual Retrieval**: *How are source citations verified against retrieved pages?*`;
-    } else if (lowerQ.includes('explain') || lowerQ.includes('concept')) {
-      answer += `### Key Concepts Explained\n\n- **Retrieval-Augmented Generation (RAG)**: Combines dense vector retrieval with generative intelligence to ground answers directly in uploaded source text.\n- **FAISS Indexing**: Enables high-speed nearest-neighbor vector queries in embedding space.\n- **Context Window**: Extracted text chunks are passed to Gemini to compose precise, cited answers.`;
-    } else {
-      answer += `The document contains specific references addressing this topic. Key details highlight structured processes, data-driven insights, and implementation steps outlined across pages 1 to 5.\n\n*Source references retrieved from indexed document chunks.*`;
-    }
-
-    return {
-      question,
-      answer,
-      filename: 'document.pdf',
-      pages: 5,
-    };
+    console.error('askPDF failed:', error);
+    throw new Error(getErrorMessage(error));
   }
 }
 
