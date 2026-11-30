@@ -1,4 +1,11 @@
+import logging
 from fastapi import APIRouter
+from groq import (
+    APIConnectionError,
+    AuthenticationError,
+    GroqError,
+    RateLimitError,
+)
 from app.services.pdf_parser import PdfParser
 from app.db.db import database
 from app.models.schemas import AskPdf
@@ -9,6 +16,7 @@ from app.rag.retriever import build_retreiver
 from app.core.prompts import structured_prompt
 from app.services.llm import ask_llm
 
+logger = logging.getLogger(__name__)
 router = APIRouter()
 
 @router.post("/ask-pdf")
@@ -41,7 +49,30 @@ async def ask_pdf(data: AskPdf):
     history = database.get_history(conversation_id)
     history_text = database.format_history(history)
     prompt = structured_prompt(history_text,retreived_chunks,question)
-    answer = ask_llm(prompt)
+    try:
+        answer = ask_llm(prompt)
+    except RateLimitError:
+        raise HTTPException(
+            status_code=429,
+            detail="The language model is rate limited right now. Please wait a moment and try again."
+        )
+    except AuthenticationError:
+        logger.exception("Groq rejected the API key")
+        raise HTTPException(
+            status_code=502,
+            detail="The language model rejected the API key. Check GROQ_API_KEY on the server."
+        )
+    except APIConnectionError:
+        raise HTTPException(
+            status_code=503,
+            detail="Could not reach the language model. Please try again."
+        )
+    except GroqError:
+        logger.exception("Groq request failed")
+        raise HTTPException(
+            status_code=502,
+            detail="The language model request failed. Please try again."
+        )
     database.store_history(conversation_id,active_document_id,question,answer)
     return {
     "question": question,
