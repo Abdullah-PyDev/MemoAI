@@ -1,12 +1,17 @@
 import sqlite3
 import os
+import json
 import uuid
 class Database:
 
     def __init__(self):
         from pathlib import Path
 
-        DB_PATH = Path(__file__).resolve().parents[2] / "memoai.db"
+        # MEMOAI_DB_PATH lets tests (or another deployment) use a different database file
+        DB_PATH = Path(
+            os.environ.get("MEMOAI_DB_PATH")
+            or Path(__file__).resolve().parents[2] / "memoai.db"
+        )
 
         self.connection = sqlite3.connect(DB_PATH,check_same_thread=False)
     
@@ -54,6 +59,10 @@ class Database:
                 REFERENCES documents(id)
         )
         """)
+        # Older databases were created before citations existed; add the column in place.
+        columns = [row["name"] for row in self.cursor.execute("PRAGMA table_info(chat_history)")]
+        if "sources" not in columns:
+            self.cursor.execute("ALTER TABLE chat_history ADD COLUMN sources TEXT")
         self.connection.commit()
     def store_document(self,document_id,filename,pages,text):
         self.cursor.execute("""
@@ -75,12 +84,12 @@ class Database:
         )
 
         self.connection.commit()
-    def store_history(self,conversation_id,document_id,question,answer):
+    def store_history(self,conversation_id,document_id,question,answer,sources=None):
         self.cursor.execute("""
-            INSERT INTO chat_history (conversation_id,document_id,question,answer)
-            VALUES (?,?,?,?)
+            INSERT INTO chat_history (conversation_id,document_id,question,answer,sources)
+            VALUES (?,?,?,?,?)
             """,
-            (conversation_id,document_id,question,answer)
+            (conversation_id,document_id,question,answer,json.dumps(sources) if sources else None)
             )
             
         self.connection.commit()
@@ -169,8 +178,12 @@ class Database:
         """,
         (conversation_id,)
         )
-        chats = self.cursor.fetchall()
-        return chats
+        messages = []
+        for row in self.cursor.fetchall():
+            message = dict(row)
+            message["sources"] = json.loads(message["sources"]) if message.get("sources") else []
+            messages.append(message)
+        return messages
     def get_history(self, conversation_id):
     
             self.cursor.execute(

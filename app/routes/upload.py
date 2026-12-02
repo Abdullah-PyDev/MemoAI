@@ -1,4 +1,5 @@
-from fastapi import APIRouter
+import logging
+from fastapi import APIRouter, HTTPException
 from fastapi import UploadFile,File
 import uuid
 from app.services.pdf_parser import PdfParser
@@ -7,6 +8,7 @@ from app.db.db import database
 from app.services.pdf_parser import parser
 from app.validatefile import validate_pdf
 
+logger = logging.getLogger(__name__)
 router = APIRouter()
 
 @router.post("/upload")
@@ -16,7 +18,19 @@ async def upload_pdf(conversation_id:str,file: UploadFile = File(...)):
 
     pdf_bytes = await file.read()
 
-    document = parser.parse_pdf(pdf_bytes)
+    try:
+        document = parser.parse_pdf(pdf_bytes)
+    except Exception:
+        logger.exception("Could not parse uploaded PDF")
+        raise HTTPException(
+            status_code=400,
+            detail="Could not read this PDF. The file may be corrupted or password-protected."
+        )
+    if not any(block.text.strip() for page in document.pages for block in page.blocks):
+        raise HTTPException(
+            status_code=400,
+            detail="No readable text found in this PDF. Scanned documents need OCR, which is not supported yet."
+        )
 
     text = ""
     

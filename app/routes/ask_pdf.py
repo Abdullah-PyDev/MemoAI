@@ -10,6 +10,7 @@ from app.services.pdf_parser import PdfParser
 from app.db.db import database
 from app.models.schemas import AskPdf
 from app.rag.cache import load_document
+from app.rag.citations import extract_citations, strip_citations
 from app.rag.embeddings import create_embedding
 from fastapi import HTTPException
 from app.rag.retriever import build_retreiver
@@ -47,7 +48,7 @@ async def ask_pdf(data: AskPdf):
     retriever= build_retreiver(active_document_id,doc)
     retreived_chunks = retriever.retrieve(question_embedding)
     history = database.get_history(conversation_id)
-    history_text = database.format_history(history)
+    history_text = strip_citations(database.format_history(history))
     prompt = structured_prompt(history_text,retreived_chunks,question)
     try:
         answer = ask_llm(prompt)
@@ -73,11 +74,13 @@ async def ask_pdf(data: AskPdf):
             status_code=502,
             detail="The language model request failed. Please try again."
         )
-    database.store_history(conversation_id,active_document_id,question,answer)
+    sources = extract_citations(answer, retreived_chunks)
+    database.store_history(conversation_id,active_document_id,question,answer,sources)
     return {
     "question": question,
     "answer": answer,
     "filename": active_document["filename"],
     "pages": active_document["pages"],
+    "sources": sources,
     "characters" : len(retreived_chunks)
 }

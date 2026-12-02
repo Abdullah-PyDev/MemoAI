@@ -68,6 +68,7 @@ export function usePDFChat(conversationId: string | null,onConversationTitleUpda
         timestamp: new Date(item.created_at),
         filename: data.document?.filename,
         pages: data.document?.pages,
+        sources: item.sources || [],
       });
     });
 
@@ -133,6 +134,7 @@ export function usePDFChat(conversationId: string | null,onConversationTitleUpda
           timestamp: new Date(),
           pages: response.pages,
           filename: response.filename || currentDocument.filename,
+          sources: response.sources || [],
         };
 
         setMessages((prev) => [...prev, assistantMsg]);

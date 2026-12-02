@@ -19,6 +19,13 @@ class Page:
 
 
 @dataclass
+class Chunk:
+    """A passage of the document that is embedded, searched and cited."""
+    text: str
+    pages: list[int] = field(default_factory=list)
+
+
+@dataclass
 class Document:
     title: str
     author: str

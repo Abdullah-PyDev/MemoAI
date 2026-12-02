@@ -6,6 +6,12 @@ export interface DocumentInfo {
   sizeBytes?: number;
 }
 
+export interface SourceCitation {
+  id: number;
+  pages: number[];
+  text: string;
+}
+
 export interface ChatMessage {
   id: string;
   sender: 'user' | 'assistant';
@@ -13,6 +19,7 @@ export interface ChatMessage {
   timestamp: Date;
   pages?: number;
   filename?: string;
+  sources?: SourceCitation[];
   isError?: boolean;
 }
 
@@ -30,4 +37,5 @@ export interface AskPDFResponse {
   answer: string;
   filename: string;
   pages: number;
+  sources: SourceCitation[];
 }

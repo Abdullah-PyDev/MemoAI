@@ -1,7 +1,10 @@
 import React, { useState } from 'react';
 import ReactMarkdown from 'react-markdown';
-import { User, Bot, Copy, Check, FileText } from 'lucide-react';
-import { ChatMessage } from '../../types';
+import { User, Bot, Copy, Check, FileText, ChevronDown } from 'lucide-react';
+import { ChatMessage, SourceCitation } from '../../types';
+
+const pageLabel = (pages: number[]) =>
+  pages.length === 0 ? 'page ?' : pages.length === 1 ? `p. ${pages[0]}` : `pp. ${pages.join(', ')}`;
 
 interface MessageItemProps {
   message: ChatMessage;
@@ -10,6 +13,9 @@ interface MessageItemProps {
 export const MessageItem: React.FC<MessageItemProps> = ({ message }) => {
   const isUser = message.sender === 'user';
   const [copied, setCopied] = useState(false);
+  const [openSourceId, setOpenSourceId] = useState<number | null>(null);
+  const sources: SourceCitation[] = message.sources ?? [];
+  const openSource = sources.find((source) => source.id === openSourceId);
 
   const handleCopy = () => {
     navigator.clipboard.writeText(message.content);
@@ -92,6 +98,40 @@ export const MessageItem: React.FC<MessageItemProps> = ({ message }) => {
             </button>
           )}
         </div>
+
+        {/* Sources: the passages the answer cites, with their page numbers */}
+        {!isUser && !message.isError && sources.length > 0 && (
+          <div className="mt-2 px-1 w-full">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[10px] font-semibold uppercase tracking-wide text-zinc-400">
+                Sources
+              </span>
+              {sources.map((source) => (
+                <button
+                  key={source.id}
+                  onClick={() => setOpenSourceId(openSourceId === source.id ? null : source.id)}
+                  aria-expanded={openSourceId === source.id}
+                  className={`inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-md border transition-colors ${
+                    openSourceId === source.id
+                      ? 'bg-black text-white border-black'
+                      : 'bg-white text-zinc-600 border-zinc-200 hover:border-zinc-400'
+                  }`}
+                >
+                  <span>[{source.id}]</span>
+                  <span>{pageLabel(source.pages)}</span>
+                  <ChevronDown
+                    className={`w-3 h-3 transition-transform ${openSourceId === source.id ? 'rotate-180' : ''}`}
+                  />
+                </button>
+              ))}
+            </div>
+            {openSource && (
+              <blockquote className="mt-2 border-l-2 border-zinc-300 pl-3 text-[11px] leading-relaxed text-zinc-600 whitespace-pre-wrap">
+                {openSource.text}
+              </blockquote>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );
