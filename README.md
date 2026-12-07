@@ -10,6 +10,7 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-003B57?logo=sqlite&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-green)
+![CI](https://github.com/Abdullah-PyDev/MemoAI/actions/workflows/ci.yml/badge.svg)
 
 </div>
 
