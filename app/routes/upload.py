@@ -14,6 +14,9 @@ router = APIRouter()
 @router.post("/upload")
 async def upload_pdf(conversation_id:str,file: UploadFile = File(...)):
     
+    if database.get_conversation(conversation_id) is None:
+        raise HTTPException(status_code=404, detail="Conversation not found")
+
     validate_pdf(file.filename)
 
     pdf_bytes = await file.read()

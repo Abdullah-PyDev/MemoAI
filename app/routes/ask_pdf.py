@@ -23,7 +23,9 @@ router = APIRouter()
 @router.post("/ask-pdf")
 async def ask_pdf(data: AskPdf):
     conversation_id = data.conversation_id
-    question = data.question
+    question = data.question.strip()
+    if not question:
+        raise HTTPException(status_code=400, detail="Question cannot be empty.")
     active_document_id = database.get_active_document_id(conversation_id)
     if active_document_id is None:
         raise HTTPException(

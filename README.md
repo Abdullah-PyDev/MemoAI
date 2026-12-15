@@ -112,7 +112,7 @@ The prompt shows the model numbered passages such as `[1] (page 3)`, and tells i
 
 ### Prerequisites
 
-- Python 3.10 or newer
+- Python 3.12 or newer
 - Node.js 18 or newer
 - A Groq API key from the [Groq Console](https://console.groq.com/keys)
 

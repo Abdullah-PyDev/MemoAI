@@ -49,6 +49,10 @@ def get_chat(conversation_id):
     }
 @router.patch("/conversations/{conversation_id}/document")
 def set_active_document(conversation_id:str,document_id:str):
+    if db.get_conversation(conversation_id) is None:
+        raise HTTPException(status_code=404, detail="Conversation not found")
+    if db.get_document(document_id) is None:
+        raise HTTPException(status_code=404, detail="Document not found")
     db.set_active_document(conversation_id,document_id)
     return {
         "conversation_id":conversation_id,
@@ -57,6 +61,8 @@ def set_active_document(conversation_id:str,document_id:str):
 
 @router.patch("/conversations/{conversation_id}/title")
 def update_conversation_title(conversation_id: str, title: str):
+    if db.get_conversation(conversation_id) is None:
+        raise HTTPException(status_code=404, detail="Conversation not found")
     db.update_conversation_title(conversation_id, title)
 
     return {
