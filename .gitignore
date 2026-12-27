@@ -5,22 +5,30 @@
 __pycache__/
 *.pyc
 
-#database
+# Database
 memoai.db
-# Cached RAG data
+
 # Cached RAG data
 storage/
-#testing files
+
+# Testing files
 cache_testing.py
-#aerchive
+
+# Archive & docs
 archive/
 docs/
+
+# Frontend & build artifacts
 node_modules/
 build/
 dist/
 coverage/
+
+# OS & logs
 .DS_Store
 *.log
+
+# Local env files
 .env*
 !.env.example
 *.patch
