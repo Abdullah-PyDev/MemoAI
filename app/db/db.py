@@ -63,6 +63,22 @@ class Database:
         columns = [row["name"] for row in self.cursor.execute("PRAGMA table_info(chat_history)")]
         if "sources" not in columns:
             self.cursor.execute("ALTER TABLE chat_history ADD COLUMN sources TEXT")
+        self.cursor.execute("""
+        CREATE TABLE IF NOT EXISTS semantic_cache (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            document_id TEXT NOT NULL,
+            question TEXT NOT NULL,
+            embedding BLOB NOT NULL,
+            answer TEXT NOT NULL,
+            sources TEXT,
+            characters INTEGER DEFAULT 0,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+            FOREIGN KEY (document_id)
+                REFERENCES documents(id)
+                ON DELETE CASCADE
+        )
+        """)
         self.connection.commit()
     def store_document(self,document_id,filename,pages,text):
         self.cursor.execute("""
@@ -93,6 +109,34 @@ class Database:
             )
             
         self.connection.commit()
+
+    def store_semantic_cache(self, document_id, question, embedding_bytes, answer, sources=None, characters=0):
+        self.cursor.execute(
+            """
+            INSERT INTO semantic_cache (document_id, question, embedding, answer, sources, characters)
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            (
+                document_id,
+                question,
+                embedding_bytes,
+                answer,
+                json.dumps(sources) if sources else None,
+                characters,
+            ),
+        )
+        self.connection.commit()
+
+    def get_semantic_cache_entries(self, document_id):
+        self.cursor.execute(
+            """
+            SELECT id, question, embedding, answer, sources, characters
+            FROM semantic_cache
+            WHERE document_id = ?
+            """,
+            (document_id,),
+        )
+        return self.cursor.fetchall()
 
     def show_documents(self):
         self.cursor.execute("SELECT * FROM documents")
