@@ -76,6 +76,10 @@ flowchart LR
 
 The prompt shows the model numbered passages such as `[1] (page 3)`, and tells it to cite the passage numbers its statements come from, like `[1]` or `[2][3]`. After the answer comes back, the backend reads those markers and returns only the passages that were actually cited, with their page numbers. Numbers that do not match a retrieved passage are dropped. Sources are stored with each message, so they are still there when a conversation is reopened. In the UI, a "Sources" row under each answer shows one chip per cited passage; clicking a chip shows the passage text.
 
+### Semantic caching
+
+To avoid redundant LLM calls for repeated or paraphrased questions on the same document, `/ask-pdf` checks a per-document `semantic_cache` table in SQLite before running retrieval and calling Groq. Question embeddings (`all-MiniLM-L6-v2`) are compared using cosine similarity (default threshold `0.85`). Cache hits return the stored answer and citations directly; follow-up questions in conversations with existing chat history bypass the cache so context-dependent answers are never served out of context.
+
 ## Technology Stack
 
 | Layer | Technology |
